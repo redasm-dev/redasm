@@ -1,6 +1,8 @@
+# REDasm: The Open Source Disassembler
+
 <div align="center">
   
-  ![REDasm logo](https://github.com/user-attachments/assets/5a7005f7-43de-45d7-97ba-e14996dc0ed0)
+  ![REDasm logo](https://raw.githubusercontent.com/redasm-dev/redasm/refs/heads/master/res/logo.png)
 
   ![License GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-critical?style=flat-square)
   ![Version 4.0.0](https://img.shields.io/badge/version-4.0.0-blue?style=flat-square)
@@ -101,6 +103,7 @@ Maturity levels:
 |--:|---|:---:|
 | **PE / PE+** | Windows executables and DLLs, 32-bit and 64-bit | **S** |
 | **ELF / ELF64** | Linux, BSD and Unix executables and shared objects | **S** |
+| **DEX** | Android Dalvik Executable | **S** |
 | **NE (Win16)** | 16-bit Windows and OS/2 New Executable | **A** |
 | **LE / LX (OS/2)** | Linear Executable, OS/2 and DOS extenders (VxD is supported too) | **A** |
 | **PSX EXE (PS1)** | PlayStation 1 executables | **A** |
@@ -117,6 +120,7 @@ Maturity levels:
 | Architecture | Description | Status |
 |--:|---|:---:|
 | **x86 / x86_64** | 16-bit, 32-bit and 64-bit Intel/AMD | **S** |
+| **Dalvik** | Dalvik bytecode | **S** |
 | **MIPS** | MIPS32, big and little endian, delay slot aware | **A** |
 | **ARM / Thumb** | ARM32 and Thumb instruction sets | **A** |
 | **ARM64** | AArch64 | **A** |
