@@ -181,10 +181,6 @@ and redistribute it under the terms of the license.
 Not yet. The foundations like RDIL, function boundaries, basic blocks, the type system are already in
 place, but decompilation is a long-term goal, some important features are still missing.
 
-**Can I script REDasm?**  
-A Python plugin API is on the roadmap.  
-Today, extensions are written in C.
-
 **Can I run REDasm headless as library?**  
 Yes, this repo contains only the GUI, it's still the main repo for historical reasons.  
 REDasm engine lives in [core](https://github.com/redasm-dev/core) repo and contains what's needed
