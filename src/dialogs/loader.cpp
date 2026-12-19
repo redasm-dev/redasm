@@ -29,7 +29,7 @@ LoaderDialog::LoaderDialog(RDTestResultSlice ctxslice, QWidget* parent)
 
     for(usize i = 0; i < rd_slice_length(m_testslice); i++) {
         const char* ldr_name =
-            rd_testresult_get_loader_name(rd_slice_at(m_testslice, i));
+            rd_testresult_get_name(rd_slice_at(m_testslice, i));
         m_ui.lwloaders->addItem(QString::fromUtf8(ldr_name));
     }
 
