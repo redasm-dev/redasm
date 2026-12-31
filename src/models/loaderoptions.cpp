@@ -6,19 +6,19 @@ namespace {
 constexpr quintptr TOPLEVEL_GROUP = ~quintptr{0};
 }
 
-LoaderOptionsModel::LoaderOptionsModel(QObject* parent)
+CandidateOptionsModel::CandidateOptionsModel(QObject* parent)
     : QAbstractItemModel{parent} {}
 
-void LoaderOptionsModel::set_test_result(RDTestResult* tr) {
+void CandidateOptionsModel::set_candidate(RDCandidate* c) {
     this->beginResetModel();
 
-    m_testresult = tr;
-    m_options = rd_testresult_get_options(tr);
+    m_candidate = c;
+    m_options = rd_candidate_get_options(c);
     m_nodes.clear();
     m_grouped = false;
 
     for(int i = 0; i < static_cast<int>(rd_slice_length(m_options)); i++) {
-        const RDLoaderOption& opt = rd_slice_at(m_options, i);
+        const RDPluginOption& opt = rd_slice_at(m_options, i);
         QString g = opt.group ? QString::fromUtf8(opt.group) : QString{};
         if(opt.group) m_grouped = true;
 
@@ -36,12 +36,12 @@ void LoaderOptionsModel::set_test_result(RDTestResult* tr) {
     this->endResetModel();
 }
 
-void LoaderOptionsModel::reset_default() {
-    if(!m_testresult) return;
+void CandidateOptionsModel::reset_default() {
+    if(!m_candidate) return;
 
-    const RDLoaderOption* opt;
+    const RDPluginOption* opt;
     rd_slice_each(opt, m_options)
-        rd_testresult_set_option_bool(m_testresult, opt->id, opt->defvalue);
+        rd_candidate_set_option_bool(m_candidate, opt->id, opt->defvalue);
 
     // refresh items
     static const QVector<int> ROLES = {Qt::CheckStateRole, Qt::FontRole};
@@ -64,9 +64,9 @@ void LoaderOptionsModel::reset_default() {
     }
 }
 
-QVariant LoaderOptionsModel::headerData(int section,
-                                        Qt::Orientation orientation,
-                                        int role) const {
+QVariant CandidateOptionsModel::headerData(int section,
+                                           Qt::Orientation orientation,
+                                           int role) const {
     if(orientation == Qt::Vertical || role != Qt::DisplayRole) return {};
 
     switch(section) {
@@ -78,17 +78,17 @@ QVariant LoaderOptionsModel::headerData(int section,
     return {};
 }
 
-int LoaderOptionsModel::columnCount(const QModelIndex&) const { return 2; }
+int CandidateOptionsModel::columnCount(const QModelIndex&) const { return 2; }
 
-bool LoaderOptionsModel::setData(const QModelIndex& index,
-                                 const QVariant& value, int role) {
+bool CandidateOptionsModel::setData(const QModelIndex& index,
+                                    const QVariant& value, int role) {
     if(role != Qt::CheckStateRole) return false;
 
-    const RDLoaderOption* opt = this->option_at(index);
+    const RDPluginOption* opt = this->option_at(index);
     if(!opt) return false;
 
     bool checked = value.value<Qt::CheckState>() == Qt::Checked;
-    if(!rd_testresult_set_option_bool(m_testresult, opt->id, checked))
+    if(!rd_candidate_set_option_bool(m_candidate, opt->id, checked))
         return false;
 
     emit dataChanged(index, index.siblingAtColumn(1),
@@ -96,8 +96,8 @@ bool LoaderOptionsModel::setData(const QModelIndex& index,
     return true;
 }
 
-QVariant LoaderOptionsModel::data(const QModelIndex& index, int role) const {
-    const RDLoaderOption* opt = this->option_at(index);
+QVariant CandidateOptionsModel::data(const QModelIndex& index, int role) const {
+    const RDPluginOption* opt = this->option_at(index);
 
     if(!opt) { // a group row
         if(role == Qt::DisplayRole && index.column() == 0)
@@ -139,7 +139,7 @@ QVariant LoaderOptionsModel::data(const QModelIndex& index, int role) const {
     return {};
 }
 
-int LoaderOptionsModel::rowCount(const QModelIndex& parent) const {
+int CandidateOptionsModel::rowCount(const QModelIndex& parent) const {
     if(!m_grouped)
         return parent.isValid() ? 0
                                 : static_cast<int>(rd_slice_length(m_options));
@@ -152,7 +152,7 @@ int LoaderOptionsModel::rowCount(const QModelIndex& parent) const {
     return m_nodes.at(parent.row()).opts.size();
 }
 
-Qt::ItemFlags LoaderOptionsModel::flags(const QModelIndex& index) const {
+Qt::ItemFlags CandidateOptionsModel::flags(const QModelIndex& index) const {
     if(!index.isValid()) return Qt::NoItemFlags;
 
     // group rows are headings: selectable but not checkable
@@ -163,8 +163,8 @@ Qt::ItemFlags LoaderOptionsModel::flags(const QModelIndex& index) const {
     return f;
 }
 
-QModelIndex LoaderOptionsModel::index(int row, int col,
-                                      const QModelIndex& parent) const {
+QModelIndex CandidateOptionsModel::index(int row, int col,
+                                         const QModelIndex& parent) const {
     if(!this->hasIndex(row, col, parent)) return {};
 
     if(!m_grouped) return this->createIndex(row, col, TOPLEVEL_GROUP);
@@ -173,15 +173,15 @@ QModelIndex LoaderOptionsModel::index(int row, int col,
     return this->createIndex(row, col, static_cast<quintptr>(parent.row()));
 }
 
-QModelIndex LoaderOptionsModel::parent(const QModelIndex& index) const {
+QModelIndex CandidateOptionsModel::parent(const QModelIndex& index) const {
     if(!index.isValid() || index.internalId() == TOPLEVEL_GROUP) return {};
 
     return this->createIndex(static_cast<int>(index.internalId()), 0,
                              TOPLEVEL_GROUP);
 }
 
-const RDLoaderOption*
-LoaderOptionsModel::option_at(const QModelIndex& index) const {
+const RDPluginOption*
+CandidateOptionsModel::option_at(const QModelIndex& index) const {
     if(!index.isValid()) return nullptr;
 
     // flat: every row is an option

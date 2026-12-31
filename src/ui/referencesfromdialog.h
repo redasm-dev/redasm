@@ -14,7 +14,7 @@ struct ReferencesFromDialog {
     explicit ReferencesFromDialog(QDialog* self) {
         self->setAttribute(Qt::WA_DeleteOnClose);
         self->setWindowTitle("References");
-        self->resize(640, 330);
+        self->resize(640, 400);
         self->setModal(true);
 
         this->elvrefs = new EditableListView();

@@ -25,8 +25,7 @@ private Q_SLOTS:
     void save_project();
     void save_project_as();
     void export_db();
-    void export_input();
-    void export_input_patch();
+    void export_patch_input();
     void show_segments();
     void show_mappings();
     void show_segment_regs();
@@ -41,6 +40,12 @@ private Q_SLOTS:
 private:
     [[nodiscard]] bool can_close() const;
     void select_analyzers(RDContext* ctx);
+    [[nodiscard]] QByteArray ask_working_dir();
+    void test_file(const QString& filepath);
+    void choose_candidate(RDCandidateResult* cr);
+    void accept_candidate(RDCandidateResult* cr, const RDCandidate* c,
+                          RDAcceptParams params);
+    void show_container(RDCandidateResult* cr, const RDCandidate* c);
     void show_context_view(RDContext* ctx);
     void enable_context_actions(bool e);
     void replace_view(QWidget* w);

@@ -36,10 +36,11 @@ void compile_config(QTextBrowser* txb) {
 
     QString settings_state =
         QString{R"(<font color="%1">(%2)</font>)"}
-            .arg(theme_provider::color(
-                     rd_settings_is_loaded() ? RD_THEME_SUCCESS : RD_THEME_FAIL)
+            .arg(theme_provider::color(rd_settings_is_loaded()
+                                           ? RD_THEME_SUCCESS
+                                           : RD_THEME_WARNING)
                      .name())
-            .arg(rd_settings_is_loaded() ? "LOADED" : "FAILED");
+            .arg(rd_settings_is_loaded() ? "LOADED" : "NOT FOUND");
 
     txb->insertHtml(SETTINGS_CONTENT
                         .arg(settings_filepath
@@ -85,6 +86,20 @@ void compile_modules(QTextBrowser* txb) {
 
     txb->setLineWrapMode(QTextBrowser::NoWrap);
     txb->setHtml(CONTENT.arg(html));
+}
+
+void compile_containers(QTextBrowser* txb) {
+    RDPluginSlice containers = rd_get_all_container_plugins();
+    QString html;
+
+    const RDPlugin** it;
+    rd_slice_each(it, containers) {
+        const RDPlugin* p = *it;
+        html.append(QString{"<div>- %1</div>"}.arg(p->container->id));
+    }
+
+    txb->setLineWrapMode(QTextBrowser::NoWrap);
+    txb->setHtml(html);
 }
 
 void compile_loaders(QTextBrowser* txb) {
@@ -241,6 +256,7 @@ AboutDialog::AboutDialog(QWidget* parent): QDialog{parent}, m_ui{this} {
 
     compile_config(m_ui.txbconfig);
     compile_modules(m_ui.txbmodules);
+    compile_containers(m_ui.txbcontainers);
     compile_loaders(m_ui.txbloaders);
     compile_processors(m_ui.txbprocessors);
     compile_platforms(m_ui.txbplatforms);
@@ -264,6 +280,7 @@ AboutDialog::AboutDialog(QWidget* parent): QDialog{parent}, m_ui{this} {
             QDesktopServices::openUrl(fi.path());
         });
     }
-    else
+    else {
         m_ui.pbsettings->hide();
+    }
 }

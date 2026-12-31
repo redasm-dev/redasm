@@ -38,6 +38,11 @@ QAbstractItemModel* TableDialog::source_model() const {
     return qobject_cast<QSortFilterProxyModel*>(this->model())->sourceModel();
 }
 
+QModelIndex TableDialog::current_index() const {
+    auto* proxy = qobject_cast<QSortFilterProxyModel*>(this->model());
+    return proxy->mapToSource(m_ui.tvtable->currentIndex());
+}
+
 void TableDialog::set_stretch_last_column(bool b) { // NOLINT
     m_ui.tvtable->header()->setStretchLastSection(b);
 }
@@ -80,6 +85,7 @@ void TableDialog::set_button_box_visible(bool b) { // NOLINT
 void TableDialog::set_header_visible(bool b) { // NOLINT
     m_ui.tvtable->setHeaderHidden(!b);
 }
+void TableDialog::set_accept_on_double_click(bool b) { m_dblclick_accept = b; }
 
 bool TableDialog::eventFilter(QObject* watched, QEvent* e) {
     if(watched == m_ui.tvtable && e->type() == QEvent::KeyPress) {
@@ -112,8 +118,9 @@ bool TableDialog::eventFilter(QObject* watched, QEvent* e) {
                 curr_idx = sfmodel->index(curr_idx.row() + 1, curr_idx.column(),
                                           curr_idx.parent());
             }
-            else
+            else {
                 curr_idx = sfmodel->index(0, 0);
+            }
 
             if(curr_idx.isValid()) {
                 m_ui.tvtable->setCurrentIndex(curr_idx);
@@ -125,8 +132,9 @@ bool TableDialog::eventFilter(QObject* watched, QEvent* e) {
                 curr_idx = sfmodel->index(curr_idx.row() - 1, curr_idx.column(),
                                           curr_idx.parent());
             }
-            else if(sfmodel->rowCount() > 0)
+            else if(sfmodel->rowCount() > 0) {
                 curr_idx = sfmodel->index(sfmodel->rowCount() - 1, 0);
+            }
 
             if(curr_idx.isValid()) {
                 m_ui.tvtable->setCurrentIndex(curr_idx);
@@ -141,6 +149,11 @@ bool TableDialog::eventFilter(QObject* watched, QEvent* e) {
 void TableDialog::on_table_double_clicked(const QModelIndex& index) {
     auto* sfmodel = static_cast<QSortFilterProxyModel*>(m_ui.tvtable->model());
     Q_EMIT double_clicked(sfmodel->mapToSource(index));
+
+    // accept after the view's event handler returns: the accepted() handler may
+    // free the model's data
+    if(m_dblclick_accept)
+        QMetaObject::invokeMethod(this, &QDialog::accept, Qt::QueuedConnection);
 }
 
 void TableDialog::on_table_clicked(const QModelIndex& index) {

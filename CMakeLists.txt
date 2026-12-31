@@ -42,13 +42,13 @@ target_sources(${PROJECT_NAME}
         src/dialogs/analyzer.cpp
         src/dialogs/branch.cpp
         src/dialogs/callgraph.cpp
+        src/dialogs/candidates.cpp
         src/dialogs/decoder.cpp
         src/dialogs/detail.cpp
         src/dialogs/devgraphs.cpp
         src/dialogs/flc.cpp
         src/dialogs/goto.cpp
         src/dialogs/input.cpp
-        src/dialogs/loader.cpp
         src/dialogs/memorymap.cpp
         src/dialogs/patch.cpp
         src/dialogs/rebase.cpp
@@ -60,6 +60,7 @@ target_sources(${PROJECT_NAME}
         src/dialogs/types.cpp
         src/hexview/flagsbuffer.cpp
         src/hexview/flagsdelegate.cpp
+        src/models/container.cpp
         src/models/editable.cpp
         src/models/externals.cpp
         src/models/loaderoptions.cpp

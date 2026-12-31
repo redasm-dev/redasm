@@ -20,10 +20,11 @@ struct TableDialog {
 
     explicit TableDialog(QDialog* self) {
         self->setAttribute(Qt::WA_DeleteOnClose);
-        self->resize(800, 600);
+        self->resize(800, 400);
 
         this->tvtable = new QTreeView();
         this->tvtable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        this->tvtable->setRootIsDecorated(false);
 
         this->lbldescription = new QLabel();
 

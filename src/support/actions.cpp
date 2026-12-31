@@ -620,7 +620,8 @@ void patch_instruction() {
 
     ContextView* cv = sc->context_view;
 
-    auto* dlgpatch = new PatchDialog(sc->address, cv);
+    auto* dlgpatch =
+        new PatchDialog(sc->context_view->context(), sc->address, cv);
 
     QObject::connect(dlgpatch, &PatchDialog::accepted, cv,
                      [cv, dlgpatch, addr = sc->address]() {

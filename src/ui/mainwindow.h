@@ -67,7 +67,7 @@ enum class MWActionType {
 
     FILE_EXPORT_DATABASE,
     FILE_EXPORT_INPUT,
-    FILE_EXPORT_PATCH,
+    FILE_EXPORT_PATCH_INPUT,
 
     VIEW_MEMORY_MAP,
     VIEW_MAPPINGS,
@@ -139,8 +139,7 @@ inline const QList<MWMenuAction>& MENU_BAR() { // NOLINT
         // clang-format off
         const QList<MWMenuAction> MENU_FILE_EXPORT = {
             MW_ACTION(FILE_EXPORT_DATABASE, 0, "Database", {}),
-            MW_ACTION(FILE_EXPORT_INPUT, 0, "Input", {}),
-            MW_ACTION(FILE_EXPORT_PATCH, 0, "Patched Input", {}),
+            MW_ACTION(FILE_EXPORT_PATCH_INPUT, 0, "Patch Input File", {}),
         };
 
         const QList<MWMenuAction> MENU_TOOLS_DEV = {

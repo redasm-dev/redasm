@@ -87,8 +87,9 @@ QVariant SymbolsModel::data(const QModelIndex& index, int role) const {
         if(m_highlightsymbol && index.column() == 2)
             return _get_foreground_color(sym);
     }
-    else if(role == Qt::UserRole)
+    else if(role == Qt::UserRole) {
         return QVariant::fromValue(sym.kind);
+    }
 
     return {};
 }

@@ -10,29 +10,27 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListWidget>
 #include <QPushButton>
-#include <QRadioButton>
 #include <QSpinBox>
 #include <QTabWidget>
+#include <QTableWidget>
 #include <QTreeView>
 
 namespace ui {
 
-struct LoaderDialog {
-    QListWidget* lwloaders;
+struct CandidatesDialog {
+    QTableWidget* tbvcandidates;
     QGroupBox *gbloader, *gbopenmode, *gbaddressing;
     QComboBox* cbprocessors;
     QSpinBox* sbminstring;
-    QRadioButton *rbnewanalysis, *rbopenproject;
     QLineEdit *lebaseaddress, *leentrypoint, *leoffset, *leaddress;
     QTabWidget* tabs;
     QTreeView* tvoptions;
     QDialogButtonBox* buttonbox;
     QPushButton* pbresetoptions;
 
-    explicit LoaderDialog(QDialog* self) {
-        self->setWindowTitle("Loader");
+    explicit CandidatesDialog(QDialog* self) {
+        self->setWindowTitle("Candidates");
         self->resize(540, 550);
         self->setModal(true);
 
@@ -60,12 +58,18 @@ struct LoaderDialog {
 
 private:
     void setup_top(QVBoxLayout* l) {
-        l->addWidget(new QLabel("Select a Loader from the list below"));
+        l->addWidget(new QLabel("Select from the list below"));
 
-        this->lwloaders = new QListWidget();
-        this->lwloaders->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        this->lwloaders->setUniformItemSizes(true);
-        l->addWidget(this->lwloaders);
+        this->tbvcandidates = new QTableWidget();
+        this->tbvcandidates->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        this->tbvcandidates->setSelectionMode(
+            QAbstractItemView::SingleSelection);
+        this->tbvcandidates->setSelectionBehavior(
+            QAbstractItemView::SelectRows);
+        this->tbvcandidates->verticalHeader()->setVisible(false);
+        this->tbvcandidates->setShowGrid(false);
+        this->tbvcandidates->setWordWrap(false);
+        l->addWidget(this->tbvcandidates);
     }
 
     void setup_bottom(QVBoxLayout* l) {
@@ -88,9 +92,6 @@ private:
     }
 
     void setup_loader_part(QVBoxLayout* l) {
-        auto* hbox = new QHBoxLayout();
-
-        // left part
         this->gbloader = new QGroupBox();
         this->gbloader->setTitle("Loader");
 
@@ -105,26 +106,7 @@ private:
         form->addRow("Processor", this->cbprocessors);
         form->addRow("Min String", this->sbminstring);
 
-        // right part
-        this->gbopenmode = new QGroupBox();
-        this->gbopenmode->setTitle("Open Mode");
-
-        this->rbnewanalysis = new QRadioButton();
-        this->rbnewanalysis->setText("New analysis");
-        this->rbnewanalysis->setChecked(true);
-
-        this->rbopenproject = new QRadioButton();
-        this->rbopenproject->setText("Load project");
-
-        auto* vbox = new QVBoxLayout(this->gbopenmode);
-        vbox->addWidget(this->rbnewanalysis);
-        vbox->addWidget(this->rbopenproject);
-        vbox->addStretch();
-
-        hbox->addWidget(this->gbloader, 1);
-        hbox->addWidget(this->gbopenmode);
-
-        l->addLayout(hbox);
+        l->addWidget(this->gbloader);
     }
 
     void setup_addressing_part(QVBoxLayout* l) {

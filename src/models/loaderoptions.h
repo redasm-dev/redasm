@@ -3,7 +3,7 @@
 #include <QAbstractListModel>
 #include <redasm/redasm.h>
 
-class LoaderOptionsModel: public QAbstractItemModel {
+class CandidateOptionsModel: public QAbstractItemModel {
     Q_OBJECT
 
     // a top-level node: either a named group, or the ungrouped bucket
@@ -13,8 +13,8 @@ class LoaderOptionsModel: public QAbstractItemModel {
     };
 
 public:
-    explicit LoaderOptionsModel(QObject* parent = nullptr);
-    void set_test_result(RDTestResult* tr);
+    explicit CandidateOptionsModel(QObject* parent = nullptr);
+    void set_candidate(RDCandidate* c);
 
 public Q_SLOTS:
     void reset_default();
@@ -34,11 +34,11 @@ public:
                  int role) override;
 
 private:
-    [[nodiscard]] const RDLoaderOption* option_at(const QModelIndex&) const;
+    [[nodiscard]] const RDPluginOption* option_at(const QModelIndex&) const;
 
 private:
-    RDTestResult* m_testresult{nullptr};
-    RDLoaderOptionSlice m_options{};
+    RDCandidate* m_candidate{nullptr};
+    RDPluginOptionSlice m_options{};
     QVector<Node> m_nodes;
     bool m_grouped{false};
 };

@@ -7,7 +7,8 @@ class PatchDialog: public QDialog {
     Q_OBJECT
 
 public:
-    explicit PatchDialog(RDAddress address, QWidget* parent = nullptr);
+    explicit PatchDialog(RDContext* ctx, RDAddress address,
+                         QWidget* parent = nullptr);
 
     [[nodiscard]] QString instruction_text() const {
         return m_ui.leinstruction->text().simplified();

@@ -1,12 +1,13 @@
 #include "mainwindow.h"
 #include "dialogs/analyzer.h"
+#include "dialogs/candidates.h"
 #include "dialogs/decoder.h"
 #include "dialogs/devgraphs.h"
 #include "dialogs/flc.h"
-#include "dialogs/loader.h"
 #include "dialogs/memorymap.h"
 #include "dialogs/table.h"
 #include "dialogs/typedefs.h"
+#include "models/container.h"
 #include "models/externals.h"
 #include "models/mappings.h"
 #include "models/problems.h"
@@ -72,10 +73,8 @@ MainWindow::MainWindow(const RDInitParams& params, QWidget* parent)
             &MainWindow::show_welcome_view);
     connect(MW_GET_ACTION(FILE_EXPORT_DATABASE), &QAction::triggered, this,
             &MainWindow::export_db);
-    connect(MW_GET_ACTION(FILE_EXPORT_INPUT), &QAction::triggered, this,
-            &MainWindow::export_input);
-    connect(MW_GET_ACTION(FILE_EXPORT_PATCH), &QAction::triggered, this,
-            &MainWindow::export_input_patch);
+    connect(MW_GET_ACTION(FILE_EXPORT_PATCH_INPUT), &QAction::triggered, this,
+            &MainWindow::export_patch_input);
     connect(MW_GET_ACTION(VIEW_SEGMENTS), &QAction::triggered, this,
             &MainWindow::show_segments);
     connect(MW_GET_ACTION(VIEW_MAPPINGS), &QAction::triggered, this,
@@ -269,7 +268,7 @@ void MainWindow::show_context_view(RDContext* ctx) {
     this->load_recents(); // reload
 
     QDir::setCurrent(QString::fromUtf8(rd_get_working_dir(ctx)));
-    this->setWindowTitle(QString::fromUtf8(rd_get_file_name(ctx)));
+    this->setWindowTitle(QString::fromUtf8(rd_get_input_name(ctx)));
 
     auto* cv = new ContextView(ctx);
     this->replace_view(cv);
@@ -340,44 +339,13 @@ void MainWindow::enable_context_actions(bool e) { // NOLINT
     }
 }
 
-void MainWindow::open_project(const QString& filepath) {
-    if(filepath.isEmpty()) return;
+QByteArray MainWindow::ask_working_dir() {
+    QString dir = QFileDialog::getExistingDirectory(
+        this, tr("destination is not writable, select another directory…"),
+        QString{},
+        QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog);
 
-    m_filepath = filepath;
-    QByteArray workingdir;
-
-    while(true) {
-        RDAcceptResult res = rd_project_load(
-            qUtf8Printable(m_filepath),
-            workingdir.isEmpty() ? nullptr : workingdir.constData());
-
-        switch(res.status) {
-            case RD_ACCEPT_OK: this->show_context_view(res.context); return;
-
-            case RD_ACCEPT_FAIL:
-                QMessageBox::warning(this, "Project",
-                                     "Project loading aborted");
-                return;
-
-            case RD_ACCEPT_FAIL_WRITE: {
-                QString newpath = QFileDialog::getExistingDirectory(
-                    this,
-                    tr("destination is not writable, select another "
-                       "directory…"),
-                    QString{},
-                    QFileDialog::ShowDirsOnly |
-                        QFileDialog::DontUseNativeDialog);
-
-                if(newpath.isEmpty()) {
-                    rd_reject();
-                    return;
-                }
-
-                workingdir = newpath.toUtf8();
-                break;
-            }
-        }
-    }
+    return dir.toUtf8(); // empty: cancelled
 }
 
 void MainWindow::open_file(const QString& filepath) {
@@ -388,60 +356,127 @@ void MainWindow::open_file(const QString& filepath) {
         return;
     }
 
+    if(const char* rdx = rd_project_find(qUtf8Printable(filepath), nullptr)) {
+        QString rdxpath = QString::fromUtf8(rdx);
+
+        auto answer = QMessageBox::question(
+            this, "Project", tr("A project for this file exists. Open it?"),
+            QMessageBox::Yes | QMessageBox::No);
+
+        if(answer == QMessageBox::Yes) {
+            this->open_project(rdxpath);
+            return;
+        }
+    }
+
+    this->test_file(filepath);
+}
+
+void MainWindow::test_file(const QString& filepath) {
+    RDCandidateResult* cr = rd_test(qUtf8Printable(filepath));
+
+    if(!cr) {
+        QMessageBox::warning(this, "Open",
+                             tr("Cannot open '%1'").arg(filepath));
+        return;
+    }
+
     m_filepath = filepath;
-    RDTestResultSlice ctxslice = rd_test(qUtf8Printable(m_filepath));
-    if(rd_slice_is_empty(ctxslice)) return;
+    this->choose_candidate(cr);
+}
 
-    auto* dlgloader = new LoaderDialog(ctxslice, this);
+void MainWindow::choose_candidate(RDCandidateResult* cr) {
+    auto* dlg = new CandidatesDialog(cr, this);
 
-    connect(dlgloader, &LoaderDialog::accepted, this, [&, dlgloader]() {
-        QByteArray workingdir;
+    connect(dlg, &QDialog::accepted, this, [this, cr, dlg]() {
+        RDCandidate* c = dlg->sel_candidate;
 
-        while(true) {
-            RDAcceptResult res =
-                rd_accept(dlgloader->sel_test, &dlgloader->accept_params);
+        if(!c) {
+            rd_candidateresult_destroy(cr);
+            return;
+        }
 
-            switch(res.status) {
-                case RD_ACCEPT_OK:
-                    this->select_analyzers(res.context);
-                    dlgloader->deleteLater();
-                    return;
+        RDAcceptParams params = dlg->accept_params; // copied: dlg goes away
 
-                case RD_ACCEPT_FAIL:
-                    QMessageBox::warning(this, "Loader", "Loading aborted");
-                    dlgloader->deleteLater();
-                    return;
+        switch(rd_candidate_get_kind(c)) {
+            case RD_CANDIDATE_LOADER: {
+                this->accept_candidate(cr, c, params);
+                break;
+            }
 
-                case RD_ACCEPT_FAIL_WRITE: {
-                    QString newpath = QFileDialog::getExistingDirectory(
-                        this,
-                        tr("destination is not writable, select another "
-                           "directory…"),
-                        QString{},
-                        QFileDialog::ShowDirsOnly |
-                            QFileDialog::DontUseNativeDialog);
+            case RD_CANDIDATE_CONTAINER: {
+                this->show_container(cr, c);
+                break;
+            }
 
-                    if(newpath.isEmpty()) {
-                        rd_reject();
-                        dlgloader->deleteLater();
-                        return;
-                    }
-
-                    workingdir = newpath.toUtf8();
-                    dlgloader->accept_params.working_dir =
-                        workingdir.constData();
-                    break;
-                }
+            default: {
+                qFatal("unreachable candidate kind");
+                break;
             }
         }
     });
 
-    connect(dlgloader, &LoaderDialog::rejected, this, [dlgloader]() {
-        rd_reject();
-        dlgloader->deleteLater();
-    });
+    connect(dlg, &QDialog::rejected, this,
+            [cr]() { rd_candidateresult_destroy(cr); });
+    connect(dlg, &QDialog::finished, dlg, &QObject::deleteLater);
 
-    dlgloader->open();
+    dlg->open();
+}
+
+void MainWindow::open_project(const QString& filepath) {
+    if(filepath.isEmpty()) return;
+
+    QByteArray workingdir;
+
+    while(true) {
+        RDAcceptResult res =
+            rd_project_load(qUtf8Printable(filepath), workingdir.constData());
+
+        switch(res.status) {
+            case RD_ACCEPT_OK: {
+                m_filepath = filepath;
+                this->show_context_view(res.context);
+                return;
+            }
+
+            case RD_ACCEPT_FAIL_WRITE: {
+                workingdir = this->ask_working_dir();
+                if(workingdir.isEmpty()) return;
+                break; // try again
+            }
+
+            case RD_ACCEPT_FAIL: {
+                QMessageBox::warning(this, "Project",
+                                     "Project loading aborted");
+                return;
+            }
+
+            default: qFatal("unreachable case %d", res.status); return;
+        }
+    }
+}
+
+void MainWindow::accept_candidate(RDCandidateResult* cr, const RDCandidate* c,
+                                  RDAcceptParams params) {
+    QByteArray workingdir; // keeps params.working_dir alive across retries
+    RDAcceptResult res;
+
+    while(true) {
+        res = rd_accept(cr, c, &params);
+        if(res.status != RD_ACCEPT_FAIL_WRITE) break;
+
+        workingdir = this->ask_working_dir();
+        if(workingdir.isEmpty()) break; // cancelled
+
+        params.working_dir = workingdir.constData();
+    }
+
+    rd_candidateresult_destroy(cr); // the context doesn't need it
+
+    if(res.status == RD_ACCEPT_OK)
+        this->select_analyzers(res.context);
+    else if(res.status == RD_ACCEPT_FAIL)
+        QMessageBox::warning(this, "Loader", "Loading aborted");
 }
 
 void MainWindow::select_file() {
@@ -487,26 +522,13 @@ void MainWindow::export_db() {
         QString{"Database export to '%1' failed\nSee log for details."}.arg(s));
 }
 
-void MainWindow::export_input() {
-    QString s = QFileDialog::getSaveFileName(this, "Export input…", {},
-                                             "Any File (*.*)");
-    if(s.isEmpty()) return;
-
-    ContextView* cv = this->context_view();
-    if(rd_export(cv->context(), qUtf8Printable(s), RD_EXPORT_INPUT)) return;
-
-    QMessageBox::warning(
-        this, "Input export",
-        QString{"Input export to '%1' failed\nSee log for details."}.arg(s));
-}
-
-void MainWindow::export_input_patch() {
+void MainWindow::export_patch_input() {
     QString s = QFileDialog::getSaveFileName(this, "Export patched input…", {},
                                              "Any File (*.*)");
     if(s.isEmpty()) return;
 
     ContextView* cv = this->context_view();
-    if(rd_export(cv->context(), qUtf8Printable(s), RD_EXPORT_INPUT_PATCH))
+    if(rd_export(cv->context(), qUtf8Printable(s), RD_EXPORT_APPLY_PATCH))
         return;
 
     QMessageBox::warning(
@@ -521,7 +543,7 @@ void MainWindow::log(RDLogLevel level, const QString& tag, // NOLINT
 }
 
 void MainWindow::select_analyzers(RDContext* ctx) {
-    if(rd_get_analyzer_plugins(ctx).length) {
+    if(!rd_slice_is_empty(rd_get_analyzer_plugins(ctx))) {
         auto* dlganalyzers = new AnalyzerDialog(ctx, this);
         connect(dlganalyzers, &AnalyzerDialog::accepted, this,
                 [&, ctx]() { this->show_context_view(ctx); });
@@ -532,6 +554,43 @@ void MainWindow::select_analyzers(RDContext* ctx) {
     else {
         this->show_context_view(ctx);
     }
+}
+
+void MainWindow::show_container(RDCandidateResult* cr, const RDCandidate* c) {
+    const RDContainerModel* m = rd_candidate_get_model(c);
+    QString name = QString::fromUtf8(rd_candidate_get_name(c));
+
+    if(!m) {
+        QMessageBox::warning(this, "Container",
+                             QString{"Cannot list contents of '%1'"}.arg(name));
+        rd_candidateresult_destroy(cr);
+        return;
+    }
+
+    auto* dlg = new TableDialog(name, this);
+
+    connect(dlg, &QDialog::accepted, this, [this, cr, c, dlg]() {
+        QModelIndex index = dlg->current_index();
+        RDCandidateResult* member =
+            index.isValid() ? rd_test_member(cr, c, index.row()) : nullptr;
+
+        rd_candidateresult_destroy(cr); // the member's result is independent
+
+        if(member)
+            this->choose_candidate(member);
+        else
+            QMessageBox::warning(this, "Container", "Cannot open this member");
+    });
+
+    connect(dlg, &QDialog::rejected, this,
+            [cr]() { rd_candidateresult_destroy(cr); });
+
+    dlg->set_model(new ContainerModel(rd_candidate_get_model(c), dlg));
+    dlg->resize_column(0, QHeaderView::Stretch);
+    dlg->set_accept_on_double_click(true);
+    dlg->set_stretch_last_column(false);
+    dlg->set_button_box_visible(true);
+    dlg->open();
 }
 
 void MainWindow::show_segments() {

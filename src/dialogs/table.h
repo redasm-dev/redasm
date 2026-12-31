@@ -12,6 +12,7 @@ public:
     explicit TableDialog(const QString& title, QWidget* parent = nullptr);
     [[nodiscard]] QAbstractItemModel* model() const;
     [[nodiscard]] QAbstractItemModel* source_model() const;
+    [[nodiscard]] QModelIndex current_index() const;
     void move_column(int fromidx, int toidx) const;
     void hide_column(int idx) const;
     void resize_column(int idx, QHeaderView::ResizeMode r) const;
@@ -20,6 +21,7 @@ public:
     void set_model(QAbstractItemModel* m);
     void set_button_box_visible(bool b);
     void set_header_visible(bool b);
+    void set_accept_on_double_click(bool b);
 
 private Q_SLOTS:
     void on_table_double_clicked(const QModelIndex& index);
@@ -37,4 +39,5 @@ Q_SIGNALS:
 
 private:
     ui::TableDialog m_ui;
+    bool m_dblclick_accept{false};
 };

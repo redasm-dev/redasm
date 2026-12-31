@@ -14,8 +14,8 @@ namespace ui {
 struct AboutDialog {
     QDialogButtonBox* buttonbox;
     QLabel* lblaboutlogo;
-    QTextBrowser *txbconfig, *txbmodules, *txbloaders, *txbprocessors,
-        *txbplatforms, *txbanalyzers, *txbcommands;
+    QTextBrowser *txbconfig, *txbmodules, *txbcontainers, *txbloaders,
+        *txbprocessors, *txbplatforms, *txbanalyzers, *txbcommands;
     QTabWidget* tabwidget;
     QPushButton* pbsettings;
 
@@ -28,6 +28,7 @@ struct AboutDialog {
         this->tabwidget = new QTabWidget(self);
         this->txbconfig = this->add_tab("Config");
         this->txbmodules = this->add_tab("Modules");
+        this->txbcontainers = this->add_tab("Containers");
         this->txbloaders = this->add_tab("Loaders");
         this->txbprocessors = this->add_tab("Processors");
         this->txbplatforms = this->add_tab("Platforms");
